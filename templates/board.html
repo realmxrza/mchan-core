@@ -1,14 +1,6 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>/{{ board.slug }}/ - {{ board.name }}</title>
-    <link href="/static/style.css" rel="stylesheet" />
-    <script src="/static/lainpet-snippet.js" defer></script>
-  </head>
-
-  <body>
+{% extends "base.html" %}
+{% block title %}/{{ board.slug }}/ - {{ board.name }}{% endblock %}
+{% block body %}
     <nav class="site-nav">
       <a href="/">Home</a>
       <span class="nav-sep">/</span>
@@ -22,6 +14,7 @@
 
     <div class="board-actions">
       <a class="action-link" href="/boards/{{ board.slug }}/new">Start a New Thread</a>
+      <a class="action-link secondary-action" href="/boards/{{ board.slug }}/archive">Archive</a>
     </div>
 
     <main>
@@ -35,12 +28,69 @@
           No.{{ thread.id }}
           <a href="/threads/{{ thread.id }}">[Reply]</a>
         </p>
+        {% match thread.media.as_ref() %}
+        {% when Some with (media) %}
+        <figure class="post-media">
+          <a
+            href="{{ media.display_path }}"
+            aria-label="Open attached {{ media.mime_type }} media, {{ media.width }} by {{ media.height }} pixels"
+          >
+            <img
+              src="{{ media.thumbnail_path }}"
+              alt="Attached media for thread No. {{ thread.id }}"
+              width="{{ media.width }}"
+              height="{{ media.height }}"
+              loading="lazy"
+            />
+          </a>
+          <figcaption>
+            {{ media.mime_type }} · {{ media.width }} × {{ media.height }} px
+          </figcaption>
+        </figure>
+        {% when None %}
+        {% endmatch %}
         <p class="post-body">{{ thread.body }}</p>
+        {% if !thread.recent_replies.is_empty() %}
+        <section class="recent-replies" aria-label="Recent replies">
+          {% for reply in thread.recent_replies %}
+          <article class="compact-post">
+            <p class="post-meta">
+              <span class="post-author">{{ reply.poster_id }}</span>
+              <a href="/threads/{{ thread.id }}#reply-{{ reply.id }}">
+                No. {{ reply.id }}
+              </a>
+            </p>
+            {% match reply.media.as_ref() %}
+            {% when Some with (media) %}
+            <figure class="post-media compact-media">
+              <a
+                href="{{ media.display_path }}"
+                aria-label="Open attached {{ media.mime_type }} media, {{ media.width }} by {{ media.height }} pixels"
+              >
+                <img
+                  src="{{ media.thumbnail_path }}"
+                  alt="Attached media for reply No. {{ reply.id }}"
+                  width="{{ media.width }}"
+                  height="{{ media.height }}"
+                  loading="lazy"
+                />
+              </a>
+              <figcaption>
+                {{ media.mime_type }} · {{ media.width }} × {{ media.height }} px
+              </figcaption>
+            </figure>
+            {% when None %}
+            {% endmatch %}
+            <p class="post-body">{{ reply.body }}</p>
+          </article>
+          {% endfor %}
+        </section>
+        {% endif %}
         <p class="thread-signal">
-          {% if thread.replies.len() == 1 %}
+          {% if thread.reply_count == 1 %}
           1 reply.
-          {% else if thread.replies.len() > 1 %}
-          {{ thread.replies.len() }} replies.
+          {% else if thread.reply_count > 1 %}
+          {{ thread.reply_count }} replies.
           {% endif %}
           <a href="/threads/{{ thread.id }}">View Thread</a>
         </p>
@@ -49,5 +99,7 @@
       <p class="empty">No threads yet.</p>
       {% endfor %}
     </main>
-  </body>
-</html>
+{% endblock %}
+{% block scripts %}
+<script src="/static/lainpet-snippet.js" defer></script>
+{% endblock %}

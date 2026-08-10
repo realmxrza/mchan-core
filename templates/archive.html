@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Archive - /{{ board.slug }}/{% endblock %}
+{% block body %}
+    <nav class="site-nav" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span class="nav-sep">/</span>
+      <a href="/boards/{{ board.slug }}">{{ board.slug }}</a>
+      <span class="nav-sep">/</span>
+      <span>Archive</span>
+    </nav>
+
+    <header class="board-header archive-header">
+      <h1>/{{ board.slug }}/ - {{ board.name }} Archive</h1>
+      <p>{{ board.description }}</p>
+    </header>
+
+    <div class="board-actions">
+      <a class="action-link" href="/boards/{{ board.slug }}">Back to Active Board</a>
+    </div>
+
+    <main>
+      <section class="archive-notice" aria-labelledby="archive-heading">
+        <h2 id="archive-heading">Read-only archive</h2>
+        <p>
+          These threads are preserved for reference. Open a thread to read or
+          report its posts; archived threads do not accept replies.
+        </p>
+      </section>
+
+      {% for thread in board.threads %}
+      <article class="thread archived-thread">
+        <h2 class="thread-title">
+          <a href="/threads/{{ thread.id }}">{{ thread.title }}</a>
+        </h2>
+        <p class="post-meta">
+          <span class="post-author">Anonymous</span>
+          No.{{ thread.id }}
+          {% if thread.is_locked %}
+          <span class="state-label locked-state">Locked</span>
+          {% endif %}
+        </p>
+        {% match thread.media.as_ref() %}
+        {% when Some with (media) %}
+        <figure class="post-media">
+          <a
+            href="{{ media.display_path }}"
+            aria-label="Open attached {{ media.mime_type }} media, {{ media.width }} by {{ media.height }} pixels"
+          >
+            <img
+              src="{{ media.thumbnail_path }}"
+              alt="Attached media for thread No. {{ thread.id }}"
+              width="{{ media.width }}"
+              height="{{ media.height }}"
+              loading="lazy"
+            />
+          </a>
+          <figcaption>
+            {{ media.mime_type }} · {{ media.width }} × {{ media.height }} px
+          </figcaption>
+        </figure>
+        {% when None %}
+        {% endmatch %}
+        <p class="post-body">{{ thread.body }}</p>
+
+        {% if !thread.recent_replies.is_empty() %}
+        <section class="recent-replies" aria-label="Recent replies">
+          {% for reply in thread.recent_replies %}
+          <article class="compact-post">
+            <p class="post-meta">
+              <span class="post-author">{{ reply.poster_id }}</span>
+              <a href="/threads/{{ thread.id }}#reply-{{ reply.id }}">
+                No. {{ reply.id }}
+              </a>
+            </p>
+            {% match reply.media.as_ref() %}
+            {% when Some with (media) %}
+            <figure class="post-media compact-media">
+              <a
+                href="{{ media.display_path }}"
+                aria-label="Open attached {{ media.mime_type }} media, {{ media.width }} by {{ media.height }} pixels"
+              >
+                <img
+                  src="{{ media.thumbnail_path }}"
+                  alt="Attached media for reply No. {{ reply.id }}"
+                  width="{{ media.width }}"
+                  height="{{ media.height }}"
+                  loading="lazy"
+                />
+              </a>
+              <figcaption>
+                {{ media.mime_type }} · {{ media.width }} × {{ media.height }} px
+              </figcaption>
+            </figure>
+            {% when None %}
+            {% endmatch %}
+            <p class="post-body">{{ reply.body }}</p>
+          </article>
+          {% endfor %}
+        </section>
+        {% endif %}
+
+        <p class="thread-signal">
+          {% if thread.reply_count == 1 %}
+          1 reply.
+          {% else if thread.reply_count > 1 %}
+          {{ thread.reply_count }} replies.
+          {% endif %}
+          <a href="/threads/{{ thread.id }}">View archived thread</a>
+        </p>
+      </article>
+      {% else %}
+      <p class="empty archive-empty">
+        No archived threads. <a href="/boards/{{ board.slug }}">Return to the active board</a>.
+      </p>
+      {% endfor %}
+    </main>
+{% endblock %}
